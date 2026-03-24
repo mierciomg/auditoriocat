@@ -1,0 +1,448 @@
+<div class="bg-gray-100 min-h-screen">
+  <div class="mx-auto max-w-7xl px-6 py-6">
+    <div class="flex items-start justify-between gap-6">
+      <div>
+        <h1 class="text-2xl font-bold">Agenda do Auditório</h1>
+
+        <div class="mt-2 flex flex-wrap items-center gap-4 text-sm text-gray-700">
+          <div class="flex items-center gap-2">
+            <span class="h-2.5 w-2.5 rounded-full bg-amber-400"></span>
+            <span>Solicitação em análise</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="h-2.5 w-2.5 rounded-full bg-red-500"></span>
+            <span>Reserva confirmada</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="h-2.5 w-2.5 rounded-full bg-green-600"></span>
+            <span>Ausência de marcação = disponível</span>
+          </div>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        (click)="abrirModalNovaSolicitacao()"
+        class="px-5 py-2.5 rounded-full bg-red-600 text-white font-semibold hover:bg-red-700"
+      >
+        + Nova solicitação
+      </button>
+    </div>
+
+    <div
+      *ngIf="msgErro && !modalAberto && !modalTermoAberto"
+      class="mt-4 p-3 rounded border border-red-300 bg-red-50 text-red-800 text-sm"
+    >
+      {{ msgErro }}
+    </div>
+
+    <div class="mt-6 flex items-center justify-between">
+      <div class="text-4xl font-extrabold tracking-tight">
+        {{ tituloMesAno }}
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button
+          type="button"
+          (click)="irHoje()"
+          class="px-4 py-2 rounded bg-slate-600 text-white hover:bg-slate-700"
+        >
+          Hoje
+        </button>
+
+        <div class="flex overflow-hidden rounded">
+          <button
+            type="button"
+            (click)="anterior()"
+            class="px-4 py-2 bg-slate-800 text-white hover:bg-slate-900"
+            aria-label="Mês anterior"
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            (click)="proximo()"
+            class="px-4 py-2 bg-slate-800 text-white hover:bg-slate-900 border-l border-slate-700"
+            aria-label="Próximo mês"
+          >
+            ›
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-6 bg-white rounded shadow overflow-hidden">
+      <div class="grid grid-cols-7 border-b bg-gray-50 text-center font-semibold">
+        <div class="py-2 border-r">dom.</div>
+        <div class="py-2 border-r">seg.</div>
+        <div class="py-2 border-r">ter.</div>
+        <div class="py-2 border-r">qua.</div>
+        <div class="py-2 border-r">qui.</div>
+        <div class="py-2 border-r">sex.</div>
+        <div class="py-2">sáb.</div>
+      </div>
+
+      <div class="grid grid-cols-7">
+        <div
+          *ngFor="let d of dias; trackBy: trackByIso"
+          class="h-28 border-t border-r p-2 relative cursor-pointer hover:bg-slate-50"
+          [class.text-gray-300]="!d.mesAtual || d.passado"
+          [class.cursor-not-allowed]="d.passado"
+          [class.bg-gray-50]="d.passado"
+          (click)="abrirModalNovaSolicitacao(d)"
+        >
+          <div class="absolute inset-0" [ngClass]="d.bgClass" style="opacity: 1;"></div>
+
+          <div class="relative">
+            <div class="text-right font-medium">{{ d.dia }}</div>
+
+            <div class="mt-2 flex flex-col gap-1">
+              <ng-container *ngFor="let r of reservasPreview(d); trackBy: trackByReservaId">
+                <div
+                  class="inline-flex max-w-full items-center gap-2 rounded px-2 py-1 text-xs font-semibold cursor-default"
+                  [ngClass]="badgeClass(r)"
+                  (mouseenter)="showTooltip($event, r)"
+                  (mousemove)="moveTooltip($event)"
+                  (mouseleave)="hideTooltip()"
+                  (click)="$event.stopPropagation()"
+                >
+                  <span class="truncate">{{ badgeTexto(r) }}</span>
+                </div>
+              </ng-container>
+
+              <button
+                *ngIf="outrasReservasCount(d) > 0"
+                type="button"
+                class="text-[11px] text-blue-700 hover:underline text-left"
+                (click)="abrirDetalhesDia(d); $event.stopPropagation()"
+              >
+                +{{ outrasReservasCount(d) }} outra(s)
+              </button>
+            </div>
+          </div>
+        </div>
+        </div>
+      </div>
+    </div>
+
+    <div
+      *ngIf="tooltip.visible"
+      class="fixed z-[60] pointer-events-none"
+      [style.left.px]="tooltip.x"
+      [style.top.px]="tooltip.y"
+    >
+      <div class="rounded-lg shadow-lg border border-slate-200 bg-white px-3 py-2 max-w-sm">
+        <div class="text-xs font-bold text-slate-900 mb-1">{{ tooltip.titulo }}</div>
+        <div class="text-xs text-slate-700 space-y-0.5">
+          <div *ngFor="let l of tooltip.linhas">{{ l }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div
+      *ngIf="detalhesDiaAberto"
+      class="fixed inset-0 z-[55] flex items-center justify-center"
+      aria-modal="true"
+      role="dialog"
+    >
+      <div class="absolute inset-0 bg-black/40" (click)="fecharDetalhesDia()"></div>
+
+      <div class="relative w-full max-w-lg mx-4 bg-white rounded-xl shadow-lg overflow-hidden">
+        <div class="flex items-center justify-between px-5 py-4 border-b">
+          <h3 class="text-base font-bold">
+            Solicitações do dia {{ diaDetalhe?.iso }}
+          </h3>
+
+          <button
+            type="button"
+            class="h-9 w-9 inline-flex items-center justify-center rounded hover:bg-gray-100"
+            (click)="fecharDetalhesDia()"
+            aria-label="Fechar"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="px-5 py-4">
+          <div *ngIf="reservasDiaDetalhe.length === 0" class="text-sm text-gray-600">
+            Nenhuma solicitação encontrada para este dia.
+          </div>
+
+          <div class="space-y-2" *ngIf="reservasDiaDetalhe.length > 0">
+            <button
+              *ngFor="let r of reservasDiaDetalhe; trackBy: trackByReservaId"
+              type="button"
+              class="w-full text-left flex items-center justify-between gap-3 p-3 rounded border hover:bg-gray-50"
+              (click)="abrirDetalheReserva(r)"
+            >
+              <span class="inline-flex items-center gap-2 min-w-0">
+                <span
+                  class="inline-flex items-center rounded px-2 py-1 text-xs font-semibold"
+                  [ngClass]="badgeClass(r)"
+                >
+                  {{ (r.status || 'PENDENTE') }} {{ (r.periodo || '') }}
+                </span>
+                <span class="text-sm font-semibold truncate">{{ r.instituicao || '-' }}</span>
+              </span>
+              <span class="text-xs text-gray-500">Ver detalhes</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div
+      *ngIf="detalheReservaAberto && reservaDetalhe"
+      class="fixed inset-0 z-[56] flex items-center justify-center"
+      aria-modal="true"
+      role="dialog"
+    >
+      <div class="absolute inset-0 bg-black/50" (click)="fecharDetalheReserva()"></div>
+
+      <div class="relative w-full max-w-xl mx-4 bg-white rounded-xl shadow-lg overflow-hidden">
+        <div class="flex items-center justify-between px-6 py-4 border-b">
+          <h3 class="text-lg font-bold">Detalhes da Solicitação</h3>
+          <button
+            type="button"
+            class="h-9 w-9 inline-flex items-center justify-center rounded hover:bg-gray-100"
+            (click)="fecharDetalheReserva()"
+            aria-label="Fechar"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="px-6 py-5 text-sm space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="font-semibold">Status:</span>
+            <span
+              class="inline-flex items-center rounded px-2 py-1 text-xs font-semibold"
+              [ngClass]="badgeClass(reservaDetalhe)"
+            >
+              {{ (reservaDetalhe.status || 'PENDENTE') }} {{ (reservaDetalhe.periodo || '') }}
+            </span>
+          </div>
+
+          <div><span class="font-semibold">Tipo:</span> {{ reservaDetalhe.tipoSolicitacao || '-' }}</div>
+          <div><span class="font-semibold">Instituição:</span> {{ reservaDetalhe.instituicao || '-' }}</div>
+          <div><span class="font-semibold">Finalidade:</span> {{ reservaDetalhe.finalidade || '-' }}</div>
+          <div><span class="font-semibold">Datas:</span> {{ reservaDetalhe.dataEvento }} → {{ (reservaDetalhe.dataFim || reservaDetalhe.dataEvento) }}</div>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 px-6 py-4 border-t bg-gray-50">
+          <button
+            type="button"
+            class="px-4 py-2 rounded border border-gray-300 hover:bg-gray-100"
+            (click)="fecharDetalheReserva()"
+          >
+            Fechar
+          </button>
+        </div>
+        </div>
+    </div>
+
+    <div
+      *ngIf="modalAberto"
+      class="fixed inset-0 z-50 flex items-center justify-center"
+      aria-modal="true"
+      role="dialog"
+    >
+      <div class="absolute inset-0 bg-black/50" (click)="fecharModalNovaSolicitacao()"></div>
+
+      <div class="relative w-full max-w-2xl mx-4 bg-white rounded-xl shadow-lg overflow-hidden">
+        <div class="flex items-center justify-between px-6 py-4 border-b">
+          <h2 class="text-lg font-bold">Nova solicitação</h2>
+
+          <button
+            type="button"
+            class="h-9 w-9 inline-flex items-center justify-center rounded hover:bg-gray-100"
+            (click)="fecharModalNovaSolicitacao()"
+            aria-label="Fechar"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="px-6 py-5">
+          <div *ngIf="msgErro" class="mb-4 p-3 rounded border border-red-300 bg-red-50 text-red-800 text-sm">
+            {{ msgErro }}
+          </div>
+
+          <div *ngIf="msgSucesso" class="mb-4 p-3 rounded border border-green-300 bg-green-50 text-green-800 text-sm">
+            {{ msgSucesso }}
+          </div>
+
+          <form class="grid grid-cols-1 md:grid-cols-2 gap-4" (ngSubmit)="enviarSolicitacao($event)">
+            <div>
+              <label class="block text-sm font-semibold mb-1">Tipo de Solicitação *</label>
+              <select class="w-full border rounded px-3 py-2" [(ngModel)]="form.tipoSolicitacao" name="tipoSolicitacao">
+                <option value="EXTERNA">EXTERNA</option>
+                <option value="INTERNA">INTERNA</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-semibold mb-1">Período *</label>
+              <select class="w-full border rounded px-3 py-2" [(ngModel)]="form.periodo" name="periodo">
+                <option value="INTEGRAL">INTEGRAL</option>
+                <option value="MANHA">MANHÃ</option>
+                <option value="TARDE">TARDE</option>
+                <option value="NOITE">NOITE</option>
+              </select>
+              <div class="text-xs text-gray-500 mt-1">Padrão: INTEGRAL</div>
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block text-sm font-semibold mb-1">Instituição Solicitante / Órgão / Setor *</label>
+              <input type="text" class="w-full border rounded px-3 py-2" [(ngModel)]="form.instituicao" name="instituicao" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-semibold mb-1">Responsável pela Solicitação *</label>
+              <input type="text" class="w-full border rounded px-3 py-2" [(ngModel)]="form.responsavel" name="responsavel" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-semibold mb-1">Email *</label>
+              <input type="email" class="w-full border rounded px-3 py-2" [(ngModel)]="form.email" name="email" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-semibold mb-1">Telefone *</label>
+              <input type="text" class="w-full border rounded px-3 py-2" [(ngModel)]="form.telefone" name="telefone" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-semibold mb-1">Finalidade *</label>
+              <select class="w-full border rounded px-3 py-2" [(ngModel)]="form.finalidade" name="finalidade">
+                <option value="" disabled selected>Selecione.</option>
+                <option *ngFor="let f of finalidades" [value]="f">{{ f }}</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-semibold mb-1">Data Inicial *</label>
+              <input type="date" class="w-full border rounded px-3 py-2" [(ngModel)]="form.dataEvento" name="dataEvento" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-semibold mb-1">Data Final *</label>
+              <input type="date" class="w-full border rounded px-3 py-2" [(ngModel)]="form.dataFim" name="dataFim" />
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block text-sm font-semibold mb-1">
+                Anexo
+                <span *ngIf="form.tipoSolicitacao === 'EXTERNA'" class="text-red-600">* obrigatório para EXTERNA</span>
+              </label>
+
+              <input
+                type="file"
+                name="anexo"
+                class="w-full border rounded px-3 py-2 bg-white"
+                (click)="$event.stopPropagation()"
+                (change)="onAnexoSelecionado($event)"
+              />
+
+              <div class="text-xs text-gray-500 mt-1" *ngIf="anexoArquivo">
+                Selecionado: {{ anexoArquivo.name }}
+              </div>
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block text-sm font-semibold mb-1">Observações</label>
+              <textarea class="w-full border rounded px-3 py-2 min-h-[90px]" [(ngModel)]="form.observacoes" name="observacoes"></textarea>
+            </div>
+            <div class="md:col-span-2 -mx-6 -mb-5 mt-2 flex items-center justify-end gap-3 px-6 py-4 border-t bg-gray-50">
+              <button type="button" class="px-4 py-2 rounded border border-gray-300 hover:bg-gray-100" (click)="fecharModalNovaSolicitacao()">
+                Cancelar
+              </button>
+
+          <button
+            type="submit"
+            class="px-4 py-2 rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-60"
+            [disabled]="enviando || carregandoTermo"
+          >
+            {{ enviando ? 'Enviando...' : 'Enviar solicitação' }}
+          </button>
+        </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div
+      *ngIf="modalTermoAberto"
+      class="fixed inset-0 z-[70] flex items-center justify-center"
+      aria-modal="true"
+      role="dialog"
+    >
+      <div class="absolute inset-0 bg-black/50" (click)="fecharModalTermo()"></div>
+
+      <div class="relative w-full max-w-3xl mx-4 bg-white rounded-xl shadow-lg overflow-hidden">
+        <div class="flex items-center justify-between px-6 py-4 border-b">
+          <div class="min-w-0">
+            <h3 class="text-lg font-bold truncate">Termo de Consentimento</h3>
+            <div class="text-xs text-gray-500" *ngIf="termoAtivo?.versao">
+              Versão {{ termoAtivo?.versao }}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="h-9 w-9 inline-flex items-center justify-center rounded hover:bg-gray-100"
+            (click)="fecharModalTermo()"
+            aria-label="Fechar"
+            [disabled]="enviando"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="px-6 py-5">
+          <div *ngIf="carregandoTermo" class="text-sm text-gray-600">
+            Carregando termo...
+          </div>
+
+          <ng-container *ngIf="!carregandoTermo && termoAtivo">
+            <div class="text-sm font-semibold text-gray-900 mb-2">
+              {{ termoAtivo.titulo }}
+            </div>
+
+            <div class="border rounded p-4 max-h-72 overflow-auto text-sm text-gray-700 whitespace-pre-line">
+              {{ termoAtivo.conteudo }}
+            </div>
+
+            <label class="mt-4 flex items-start gap-2 text-sm text-gray-800">
+              <input type="checkbox" [(ngModel)]="aceiteTermo" [disabled]="enviando" />
+              <span>Li e concordo com os termos de uso do auditório.</span>
+            </label>
+          </ng-container>
+
+          <div *ngIf="msgErro" class="mt-4 p-3 rounded border border-red-300 bg-red-50 text-red-800 text-sm">
+            {{ msgErro }}
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 px-6 py-4 border-t bg-gray-50">
+          <button
+            type="button"
+            class="px-4 py-2 rounded border border-gray-300 hover:bg-gray-100"
+            (click)="fecharModalTermo()"
+            [disabled]="enviando"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="button"
+            class="px-4 py-2 rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-60"
+            (click)="confirmarEnvioComAceite()"
+            [disabled]="enviando || !aceiteTermo || !termoAtivo"
+          >
+            {{ enviando ? 'Enviando...' : 'Confirmar e enviar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>

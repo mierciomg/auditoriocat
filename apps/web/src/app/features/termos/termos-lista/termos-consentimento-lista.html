@@ -1,0 +1,237 @@
+<!-- src/app/features/termos/termos-lista/termos-consentimento-lista.html -->
+
+<div class="flex items-start justify-between gap-4 mb-4">
+  <div class="min-w-0">
+    <h1 class="text-2xl font-bold text-slate-900">
+      Portal Interno — Termo de Consentimento
+    </h1>
+    <p class="text-sm text-slate-600">
+      Gestão administrativa do termo exibido ao solicitante antes do envio.
+    </p>
+  </div>
+
+  <div class="flex items-center gap-2">
+    <button
+      type="button"
+      class="px-4 py-2 rounded border border-slate-300 hover:bg-slate-50 text-sm font-semibold"
+      (click)="carregar()"
+    >
+      Atualizar
+    </button>
+
+    <button
+      type="button"
+      class="px-4 py-2 rounded bg-slate-900 text-white hover:bg-slate-800 text-sm font-semibold"
+      (click)="abrirCriar()"
+    >
+      Novo Termo
+    </button>
+  </div>
+</div>
+
+<!-- Filtro -->
+<div class="bg-white rounded-xl shadow mb-4">
+  <div class="px-5 py-4 border-b">
+    <div class="text-sm font-bold text-slate-900">Pesquisa</div>
+    <div class="text-xs text-slate-500">Filtre por ID, versão ou título</div>
+  </div>
+
+  <div class="px-5 py-4">
+    <input
+      class="w-full border rounded px-3 py-2 bg-white"
+      [(ngModel)]="filtro"
+      placeholder="Ex.: 10, v1.2, Consentimento..."
+    />
+  </div>
+</div>
+
+<!-- Estados -->
+<div *ngIf="carregando" class="bg-white p-4 rounded-xl shadow">
+  Carregando...
+</div>
+
+<div *ngIf="erro" class="bg-white p-4 rounded-xl shadow border border-red-300 text-red-700">
+  {{ erro }}
+</div>
+
+<!-- Tabela -->
+<div *ngIf="!carregando && !erro" class="bg-white rounded-xl shadow overflow-x-auto">
+  <table class="w-full text-sm min-w-[980px]">
+    <thead class="bg-gray-50 text-left">
+    <tr>
+      <th class="p-3 whitespace-nowrap">ID</th>
+      <th class="p-3 whitespace-nowrap">Versão</th>
+      <th class="p-3">Título</th>
+      <th class="p-3 whitespace-nowrap">Status</th>
+      <th class="p-3 whitespace-nowrap">Criado em</th>
+      <th class="p-3 whitespace-nowrap">Ações</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    <tr
+      *ngFor="let t of termos"
+      class="border-t hover:bg-gray-50 align-top"
+      [hidden]="!filtraLista(t)"
+    >
+      <td class="p-3 whitespace-nowrap font-semibold text-slate-900">
+        {{ t.id }}
+      </td>
+
+      <td class="p-3 whitespace-nowrap">
+        {{ t.versao }}
+      </td>
+
+      <td class="p-3">
+        <div class="font-semibold text-slate-900">{{ t.titulo }}</div>
+        <div class="text-xs text-slate-500 mt-1 line-clamp-2">
+          {{ t.conteudo }}
+        </div>
+      </td>
+
+      <td class="p-3 whitespace-nowrap">
+          <span class="px-2 py-1 rounded text-xs font-medium" [ngClass]="badgeAtivo(t.ativo)">
+            {{ ativoLabel(t.ativo) }}
+          </span>
+      </td>
+
+      <td class="p-3 whitespace-nowrap text-xs text-slate-700">
+        {{ formatarData(t.criadoEm) }}
+      </td>
+
+      <td class="p-3 whitespace-nowrap space-x-2">
+        <button
+          type="button"
+          class="px-3 py-1 rounded border border-slate-300 hover:bg-slate-50 text-xs font-semibold"
+          (click)="abrirEditar(t)"
+        >
+          Editar
+        </button>
+
+        <!-- Ativar: desabilitado quando já está ativo -->
+        <button
+          type="button"
+          class="px-3 py-1 rounded bg-green-600 text-white text-xs hover:bg-green-700 disabled:opacity-60 disabled:cursor-not-allowed"
+          [disabled]="t.ativo === 1"
+          [attr.aria-disabled]="t.ativo === 1"
+          (click)="t.ativo === 1 ? $event.preventDefault() : ativar(t)"
+          title="Ativar este termo e desativar os demais"
+        >
+          Ativar
+        </button>
+
+        <!-- Excluir: desabilitado quando ativo (back também bloqueia) -->
+        <button
+          type="button"
+          class="px-3 py-1 rounded bg-red-600 text-white text-xs hover:bg-red-700 disabled:opacity-60 disabled:cursor-not-allowed"
+          [disabled]="t.ativo === 1"
+          [attr.aria-disabled]="t.ativo === 1"
+          (click)="t.ativo === 1 ? $event.preventDefault() : excluir(t)"
+          title="Não é permitido excluir o termo ativo"
+        >
+          Excluir
+        </button>
+      </td>
+    </tr>
+
+    <tr *ngIf="termos.length === 0">
+      <td colspan="6" class="p-6 text-gray-500">
+        Nenhum termo encontrado.
+      </td>
+    </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Modal (Criar/Editar) -->
+<div *ngIf="modalAberto" class="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+  <div class="bg-white w-full max-w-3xl rounded-xl shadow p-6 mx-4">
+    <div class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <h2 class="text-lg font-semibold mb-1">
+          {{ modo === 'CRIAR' ? 'Novo Termo de Consentimento' : 'Editar Termo de Consentimento' }}
+        </h2>
+        <p class="text-xs text-slate-600">
+          Regra: novo termo nasce inativo; use “Ativar” para torná-lo o vigente.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="px-3 py-2 rounded border border-slate-300 hover:bg-slate-50 text-xs font-semibold disabled:opacity-60 disabled:cursor-not-allowed"
+        (click)="fecharModal()"
+        [disabled]="processando"
+      >
+        Fechar
+      </button>
+    </div>
+
+    <div *ngIf="erroModal" class="mt-3 text-sm text-red-700 bg-red-100 border border-red-300 p-2 rounded">
+      {{ erroModal }}
+    </div>
+
+    <div class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div>
+        <label class="block text-sm font-semibold mb-1 text-slate-800">ID</label>
+        <input
+          class="w-full border rounded px-3 py-2 bg-white disabled:bg-slate-50"
+          type="number"
+          [(ngModel)]="formId"
+          [disabled]="modo === 'EDITAR'"
+          placeholder="Ex.: 10"
+        />
+        <div class="text-[11px] text-slate-500 mt-1">
+          {{ modo === 'CRIAR' ? 'Obrigatório (seu banco não está gerando automaticamente).' : 'Não pode ser alterado.' }}
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-sm font-semibold mb-1 text-slate-800">Versão</label>
+        <input
+          class="w-full border rounded px-3 py-2 bg-white"
+          [(ngModel)]="formVersao"
+          placeholder="Ex.: v1.0"
+        />
+      </div>
+
+      <div class="md:col-span-1">
+        <label class="block text-sm font-semibold mb-1 text-slate-800">Título</label>
+        <input
+          class="w-full border rounded px-3 py-2 bg-white"
+          [(ngModel)]="formTitulo"
+          placeholder="Ex.: Termo de Consentimento — Auditório"
+        />
+      </div>
+
+      <div class="md:col-span-3">
+        <label class="block text-sm font-semibold mb-1 text-slate-800">Conteúdo</label>
+        <textarea
+          class="w-full border rounded px-3 py-2 bg-white"
+          rows="10"
+          [(ngModel)]="formConteudo"
+          placeholder="Cole aqui o texto do termo..."
+        ></textarea>
+      </div>
+    </div>
+
+    <div class="mt-5 flex justify-end gap-2">
+      <button
+        type="button"
+        class="px-4 py-2 rounded border border-slate-300 hover:bg-slate-50 text-sm font-semibold disabled:opacity-60 disabled:cursor-not-allowed"
+        (click)="fecharModal()"
+        [disabled]="processando"
+      >
+        Cancelar
+      </button>
+
+      <button
+        type="button"
+        class="px-4 py-2 rounded bg-slate-900 text-white hover:bg-slate-800 text-sm font-semibold disabled:opacity-60 disabled:cursor-not-allowed"
+        (click)="salvar()"
+        [disabled]="processando"
+      >
+        {{ processando ? 'Salvando...' : 'Salvar' }}
+      </button>
+    </div>
+  </div>
+</div>

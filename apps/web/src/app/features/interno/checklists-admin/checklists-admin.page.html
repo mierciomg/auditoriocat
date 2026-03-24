@@ -1,0 +1,246 @@
+<div class="space-y-4">
+  <div class="flex items-start justify-between gap-3">
+    <div>
+      <h1 class="text-xl font-extrabold text-slate-900">Administracao - Checklists</h1>
+      <p class="text-sm text-slate-600">Cadastro, edicao e ativacao dos templates de Check-in e Check-out</p>
+    </div>
+    <button (click)="reload()" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800">Atualizar</button>
+  </div>
+
+  <div class="bg-white rounded-xl shadow border overflow-hidden">
+    <div class="flex items-center gap-2 p-3 border-b bg-slate-50">
+      <button (click)="setTipo('CHECKIN')" [class]="tabClass('CHECKIN')">CHECK-IN</button>
+      <button (click)="setTipo('CHECKOUT')" [class]="tabClass('CHECKOUT')">CHECK-OUT</button>
+      <div class="ml-auto flex items-center gap-2">
+        <button (click)="openTemplateModal('create')" class="px-3 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700">Novo template</button>
+      </div>
+    </div>
+
+    <div class="p-4 grid grid-cols-1 xl:grid-cols-12 gap-4">
+      <section class="xl:col-span-5">
+        <div class="flex items-center justify-between mb-3">
+          <div class="font-bold text-slate-900">Templates ({{ tipo() }})</div>
+          <div class="text-xs text-slate-500">Clique para selecionar</div>
+        </div>
+
+        <div class="space-y-2">
+          <div *ngIf="loadingTemplates()" class="p-4 rounded-lg border bg-slate-50 text-slate-600 text-sm">Carregando templates...</div>
+          <div *ngIf="!loadingTemplates() && templates().length === 0" class="p-4 rounded-lg border bg-slate-50 text-slate-600 text-sm">Nenhum template encontrado para {{ tipo() }}.</div>
+
+          <button *ngFor="let t of templates()" (click)="selectTemplate(t)" class="w-full text-left p-4 rounded-lg border hover:bg-slate-50 transition-colors" [class.border-slate-900]="selectedTemplate()?.id === t.id">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="font-semibold text-slate-900 truncate">{{ t.titulo }}</div>
+                <div class="text-sm text-slate-600 line-clamp-2">{{ t.descricao || '-' }}</div>
+              </div>
+              <span class="px-2 py-1 rounded-md text-[11px] font-bold" [class]="t.ativo === 'S' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'">
+                {{ t.ativo === 'S' ? 'ATIVO' : 'INATIVO' }}
+              </span>
+            </div>
+
+            <div class="mt-3 flex items-center gap-2">
+              <button type="button" (click)="openTemplateModal('edit', t); $event.stopPropagation()" class="px-3 py-2 rounded-lg border text-sm font-semibold hover:bg-slate-50">Editar</button>
+              <button type="button" (click)="ativarTemplate(t); $event.stopPropagation()" class="px-3 py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800" [disabled]="t.ativo === 'S'">Ativar</button>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <section class="xl:col-span-7">
+        <div class="flex items-start justify-between mb-3">
+          <div>
+            <div class="font-bold text-slate-900">Perguntas</div>
+            <div class="text-xs text-slate-500">Template selecionado: <span class="font-semibold text-slate-700">{{ selectedTemplate()?.titulo || '-' }}</span></div>
+          </div>
+          <button (click)="openPerguntaModal('create')" class="px-3 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700" [disabled]="!selectedTemplate()">Nova pergunta</button>
+        </div>
+
+        <div *ngIf="!selectedTemplate()" class="p-4 rounded-lg border bg-slate-50 text-slate-600 text-sm">Selecione um template a esquerda para gerenciar as perguntas.</div>
+
+        <div *ngIf="selectedTemplate()" class="space-y-2">
+          <div *ngIf="loadingPerguntas()" class="p-4 rounded-lg border bg-slate-50 text-slate-600 text-sm">Carregando perguntas...</div>
+          <div *ngIf="!loadingPerguntas() && perguntas().length === 0" class="p-4 rounded-lg border bg-slate-50 text-slate-600 text-sm">Nenhuma pergunta cadastrada para este template.</div>
+
+          <div *ngFor="let p of perguntas(); trackBy: trackById" class="p-4 rounded-lg border bg-white">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <div class="font-semibold text-slate-900">{{ p.ordem ?? 0 }}. {{ p.texto }}</div>
+                  <span class="px-2 py-1 rounded-md text-[11px] font-bold bg-slate-100 text-slate-700">{{ tipoRespostaLabel(p.tipoResposta) }}</span>
+                  <span class="px-2 py-1 rounded-md text-[11px] font-bold" [class]="p.obrigatoria === 'S' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'">{{ p.obrigatoria === 'S' ? 'OBRIGATORIA' : 'OPCIONAL' }}</span>
+                  <span class="px-2 py-1 rounded-md text-[11px] font-bold" [class]="p.ativo === 'S' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'">{{ p.ativo === 'S' ? 'ATIVA' : 'INATIVA' }}</span>
+                </div>
+                <div class="text-sm text-slate-600 mt-1">{{ p.dica || '-' }}</div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button (click)="openPerguntaModal('edit', p)" class="px-3 py-2 rounded-lg border text-sm font-semibold hover:bg-slate-50">Editar</button>
+                <button (click)="deletePergunta(p)" class="px-3 py-2 rounded-lg bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700">Excluir</button>
+              </div>
+            </div>
+
+            <div *ngIf="perguntaUsaOpcoes(p)" class="mt-4 border-t pt-3">
+              <div class="flex items-center justify-between">
+                <div class="font-bold text-slate-800 text-sm">Opcoes</div>
+                <button (click)="openOpcaoModal('create', p)" class="px-3 py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800">Nova opcao</button>
+              </div>
+
+              <div class="mt-2 space-y-2">
+                <div *ngIf="loadingOpcoesId() === p.id" class="text-sm text-slate-600">Carregando opcoes...</div>
+                <div *ngFor="let o of (opcoesPorPergunta().get(p.id) || []); trackBy: trackById" class="p-3 rounded-lg border bg-slate-50 flex items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="font-semibold text-slate-900">{{ o.ordem ?? 0 }}. {{ o.texto }}</div>
+                    <div class="text-xs text-slate-600">Valor: <span class="font-mono">{{ o.valor }}</span></div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button (click)="openOpcaoModal('edit', p, o)" class="px-3 py-2 rounded-lg border text-sm font-semibold hover:bg-white">Editar</button>
+                    <button (click)="deleteOpcao(p, o)" class="px-3 py-2 rounded-lg bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700">Excluir</button>
+                  </div>
+                </div>
+                <div *ngIf="(opcoesPorPergunta().get(p.id) || []).length === 0" class="text-sm text-slate-600">Nenhuma opcao cadastrada.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div *ngIf="error()" class="p-4 rounded-lg border bg-rose-50 text-rose-800 text-sm">
+    <div class="font-bold">Erro</div>
+    <div>{{ error() }}</div>
+  </div>
+</div>
+
+<div *ngIf="templateModalOpen()" class="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+  <div class="w-full max-w-xl bg-white rounded-xl shadow border overflow-hidden">
+    <div class="px-5 py-4 border-b flex items-center justify-between">
+      <div class="font-extrabold text-slate-900">{{ templateModalMode() === 'create' ? 'Novo template' : 'Editar template' }}</div>
+      <button (click)="closeTemplateModal()" class="text-slate-600 hover:text-slate-900">X</button>
+    </div>
+    <div class="p-5 space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs font-bold text-slate-700">Tipo</label>
+          <select class="mt-1 w-full border rounded-lg px-3 py-2" [(ngModel)]="templateForm.tipoChecklist" [disabled]="templateModalMode() === 'edit'">
+            <option value="CHECKIN">CHECKIN</option>
+            <option value="CHECKOUT">CHECKOUT</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-700">Ativo</label>
+          <select class="mt-1 w-full border rounded-lg px-3 py-2" [(ngModel)]="templateForm.ativo">
+            <option value="N">N</option>
+            <option value="S">S</option>
+          </select>
+          <div class="text-[11px] text-slate-500 mt-1">Recomendo ativar pelo botao "Ativar" para desativar os demais.</div>
+        </div>
+      </div>
+      <div>
+        <label class="text-xs font-bold text-slate-700">Titulo</label>
+        <input class="mt-1 w-full border rounded-lg px-3 py-2" [(ngModel)]="templateForm.titulo" />
+      </div>
+      <div>
+        <label class="text-xs font-bold text-slate-700">Descricao</label>
+        <textarea class="mt-1 w-full border rounded-lg px-3 py-2 min-h-[90px]" [(ngModel)]="templateForm.descricao"></textarea>
+      </div>
+    </div>
+    <div class="px-5 py-4 border-t flex items-center justify-end gap-2 bg-slate-50">
+      <button (click)="closeTemplateModal()" class="px-4 py-2 rounded-lg border text-sm font-semibold hover:bg-white">Cancelar</button>
+      <button (click)="saveTemplate()" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div *ngIf="perguntaModalOpen()" class="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+  <div class="w-full max-w-2xl bg-white rounded-xl shadow border overflow-hidden">
+    <div class="px-5 py-4 border-b flex items-center justify-between">
+      <div class="font-extrabold text-slate-900">{{ perguntaModalMode() === 'create' ? 'Nova pergunta' : 'Editar pergunta' }}</div>
+      <button (click)="closePerguntaModal()" class="text-slate-600 hover:text-slate-900">X</button>
+    </div>
+    <div class="p-5 space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div>
+          <label class="text-xs font-bold text-slate-700">Tipo resposta</label>
+          <select class="mt-1 w-full border rounded-lg px-3 py-2" [(ngModel)]="perguntaForm.tipoResposta">
+            <option value="TEXTO">Texto livre</option>
+            <option value="SIM_NAO">Sim / Nao</option>
+            <option value="CHECKBOX">Multipla escolha</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-700">Obrigatoria</label>
+          <select class="mt-1 w-full border rounded-lg px-3 py-2" [(ngModel)]="perguntaForm.obrigatoria">
+            <option value="N">N</option>
+            <option value="S">S</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-700">Ativa</label>
+          <select class="mt-1 w-full border rounded-lg px-3 py-2" [(ngModel)]="perguntaForm.ativo">
+            <option value="S">S</option>
+            <option value="N">N</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+        <div class="md:col-span-4">
+          <label class="text-xs font-bold text-slate-700">Texto</label>
+          <input class="mt-1 w-full border rounded-lg px-3 py-2" [(ngModel)]="perguntaForm.texto" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-700">Ordem</label>
+          <input type="number" class="mt-1 w-full border rounded-lg px-3 py-2" [(ngModel)]="perguntaForm.ordem" />
+        </div>
+      </div>
+
+      <div>
+        <label class="text-xs font-bold text-slate-700">Dica</label>
+        <textarea class="mt-1 w-full border rounded-lg px-3 py-2 min-h-[80px]" [(ngModel)]="perguntaForm.dica"></textarea>
+      </div>
+
+      <div class="text-[11px] text-slate-500">Perguntas de <b>Sim / Nao</b> usam opcoes padrao. As opcoes personalizadas ficam disponiveis apenas para <b>Multipla escolha</b>.</div>
+    </div>
+    <div class="px-5 py-4 border-t flex items-center justify-end gap-2 bg-slate-50">
+      <button (click)="closePerguntaModal()" class="px-4 py-2 rounded-lg border text-sm font-semibold hover:bg-white">Cancelar</button>
+      <button (click)="savePergunta()" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div *ngIf="opcaoModalOpen()" class="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+  <div class="w-full max-w-xl bg-white rounded-xl shadow border overflow-hidden">
+    <div class="px-5 py-4 border-b flex items-center justify-between">
+      <div class="font-extrabold text-slate-900">{{ opcaoModalMode() === 'create' ? 'Nova opcao' : 'Editar opcao' }}</div>
+      <button (click)="closeOpcaoModal()" class="text-slate-600 hover:text-slate-900">X</button>
+    </div>
+    <div class="p-5 space-y-4">
+      <div>
+        <label class="text-xs font-bold text-slate-700">Texto</label>
+        <input class="mt-1 w-full border rounded-lg px-3 py-2" [(ngModel)]="opcaoForm.texto" />
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div>
+          <label class="text-xs font-bold text-slate-700">Valor</label>
+          <input class="mt-1 w-full border rounded-lg px-3 py-2" [(ngModel)]="opcaoForm.valor" placeholder="Opcional; se vazio sera gerado do texto" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-700">Ordem</label>
+          <input type="number" class="mt-1 w-full border rounded-lg px-3 py-2" [(ngModel)]="opcaoForm.ordem" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-700">Ativa</label>
+          <select class="mt-1 w-full border rounded-lg px-3 py-2" [(ngModel)]="opcaoForm.ativo">
+            <option value="S">S</option>
+            <option value="N">N</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="px-5 py-4 border-t flex items-center justify-end gap-2 bg-slate-50">
+      <button (click)="closeOpcaoModal()" class="px-4 py-2 rounded-lg border text-sm font-semibold hover:bg-white">Cancelar</button>
+      <button (click)="saveOpcao()" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800">Salvar</button>
+    </div>
+  </div>
+</div>

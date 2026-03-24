@@ -1,0 +1,42 @@
+<header class="bg-slate-900 text-white">
+  <div class="mx-auto max-w-7xl px-6 py-4 flex items-center justify-between">
+    <div>
+      <div class="text-lg font-semibold">Sistema de Agendamento do Auditório – CBMES</div>
+      <div class="text-xs text-slate-300">
+        Uso compartilhado do auditório do QCG – Corpo de Bombeiros Militar do ES
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <!-- Se estiver autenticado, mostra SAIR -->
+      <ng-container *ngIf="autenticado; else acessoInterno">
+        <span class="text-sm text-slate-200 hidden sm:inline">
+          Acesso Interno<span *ngIf="loginAtual"> • {{ loginAtual }}</span>
+        </span>
+
+        <button
+          type="button"
+          (click)="sair()"
+          [disabled]="saindo"
+          class="px-4 py-2 rounded-md bg-slate-700 hover:bg-slate-600 text-white font-semibold text-sm disabled:opacity-60"
+        >
+          {{ saindo ? 'Saindo...' : 'Sair' }}
+        </button>
+      </ng-container>
+
+      <!-- Se NÃO estiver autenticado, mostra o botão Acesso Interno -->
+      <ng-template #acessoInterno>
+        <button
+          routerLink="/interno/login"
+          class="px-4 py-2 rounded-md bg-slate-700 hover:bg-slate-600 text-white font-semibold text-sm"
+        >
+          Acesso Interno
+        </button>
+      </ng-template>
+    </div>
+  </div>
+</header>
+
+<main class="min-h-[calc(100vh-72px)]">
+  <router-outlet></router-outlet>
+</main>

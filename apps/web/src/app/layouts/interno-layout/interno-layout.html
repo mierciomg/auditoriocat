@@ -1,0 +1,138 @@
+<div class="min-h-screen bg-gray-100">
+  <div class="w-full px-4 lg:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Sidebar -->
+    <aside class="lg:col-span-2 xl:col-span-2">
+      <div class="bg-white rounded-xl shadow overflow-hidden">
+        <div class="px-5 py-4 border-b">
+          <div class="text-sm font-bold text-slate-900">Menu</div>
+          <div class="text-xs text-slate-500">Portal interno</div>
+        </div>
+
+        <nav class="p-2 space-y-2">
+          <!-- Solicitações -->
+          <a
+            routerLink="/interno/reservas"
+            [routerLinkActiveOptions]="{ exact: true }"
+            routerLinkActive="bg-slate-900 text-white font-semibold hover:bg-slate-900"
+            class="block w-full text-left px-4 py-3 rounded-lg hover:bg-slate-50 text-slate-800 transition-colors"
+            title="Solicitações"
+          >
+            <div>Solicitações</div>
+            <div
+              class="text-xs text-slate-500"
+              routerLinkActive="text-white/80"
+              [routerLinkActiveOptions]="{ exact: true }"
+            >
+              Aprovar e reprovar solicitações
+            </div>
+          </a>
+
+          <!-- Checkin/Checkout -->
+          <a
+            routerLink="/interno/checklists"
+            [routerLinkActiveOptions]="{ exact: true }"
+            routerLinkActive="bg-slate-900 text-white font-semibold hover:bg-slate-900"
+            class="block w-full text-left px-4 py-3 rounded-lg hover:bg-slate-50 text-slate-800 transition-colors"
+            title="Checklists"
+          >
+            <div>Checkin/Checkout</div>
+            <div
+              class="text-xs text-slate-500"
+              routerLinkActive="text-white/80"
+              [routerLinkActiveOptions]="{ exact: true }"
+            >
+              Visualizar registros
+            </div>
+          </a>
+
+          <!-- Termo de Consentimento -->
+          <a
+            routerLink="/interno/termos-consentimento"
+            [routerLinkActiveOptions]="{ exact: true }"
+            routerLinkActive="bg-slate-900 text-white font-semibold hover:bg-slate-900"
+            class="block w-full text-left px-4 py-3 rounded-lg hover:bg-slate-50 text-slate-800 transition-colors"
+            title="Termo de Consentimento"
+          >
+            <div>Termo de Consentimento</div>
+            <div
+              class="text-xs text-slate-500"
+              routerLinkActive="text-white/80"
+              [routerLinkActiveOptions]="{ exact: true }"
+            >
+              Listar / cadastrar / editar
+            </div>
+          </a>
+
+          <!-- Separador -->
+          <div class="pt-2">
+            <div class="border-t"></div>
+            <div class="px-3 pt-3 text-[11px] uppercase tracking-wide text-slate-500">
+              Administração
+            </div>
+          </div>
+
+          <!-- Checklists (Cadastro) - somente ADMIN -->
+          <a
+            *ngIf="isAdmin"
+            routerLink="/interno/checklists-admin"
+            [routerLinkActiveOptions]="{ exact: true }"
+            routerLinkActive="bg-slate-900 text-white font-semibold hover:bg-slate-900"
+            class="block w-full text-left px-4 py-3 rounded-lg hover:bg-slate-50 text-slate-800 transition-colors"
+            title="Cadastro de Checklists"
+          >
+            <div>Checklists (Cadastro)</div>
+            <div
+              class="text-xs text-slate-500"
+              routerLinkActive="text-white/80"
+              [routerLinkActiveOptions]="{ exact: true }"
+            >
+              Cadastrar / editar / ativar
+            </div>
+          </a>
+
+          <!-- Usuários (somente ADMIN) -->
+          <a
+            *ngIf="isAdmin"
+            routerLink="/interno/usuarios"
+            [routerLinkActiveOptions]="{ exact: true }"
+            routerLinkActive="bg-slate-900 text-white font-semibold hover:bg-slate-900"
+            class="block w-full text-left px-4 py-3 rounded-lg hover:bg-slate-50 text-slate-800 transition-colors"
+            title="Usuários"
+          >
+            <div>Usuários</div>
+            <div
+              class="text-xs text-slate-500"
+              routerLinkActive="text-white/80"
+              [routerLinkActiveOptions]="{ exact: true }"
+            >
+              Cadastrar / editar / ativar
+            </div>
+          </a>
+
+          <a
+            *ngIf="isAdmin"
+            routerLink="/interno/configuracoes/email"
+            [routerLinkActiveOptions]="{ exact: true }"
+            routerLinkActive="bg-slate-900 text-white font-semibold hover:bg-slate-900"
+            class="block w-full text-left px-4 py-3 rounded-lg hover:bg-slate-50 text-slate-800 transition-colors"
+            title="Configuração de E-mail"
+          >
+            <div>Configuração de E-mail</div>
+            <div
+              class="text-xs text-slate-500"
+              routerLinkActive="text-white/80"
+              [routerLinkActiveOptions]="{ exact: true }"
+            >
+              SMTP e remetente do sistema
+            </div>
+          </a>
+        </nav>
+      </div>
+    </aside>
+
+    <!-- Conteúdo -->
+    <main class="lg:col-span-10 xl:col-span-10 min-w-0">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

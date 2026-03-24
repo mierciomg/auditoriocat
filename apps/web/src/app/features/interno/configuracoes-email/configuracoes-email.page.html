@@ -1,0 +1,122 @@
+<section class="space-y-6">
+  <header class="flex items-start justify-between gap-4">
+    <div>
+      <h1 class="text-xl font-extrabold text-slate-900">Configuração de E-mail</h1>
+      <p class="mt-1 text-sm text-slate-600">
+        Ajuste o SMTP usado para envio automático ao solicitante. Acesso restrito ao perfil ADMIN.
+      </p>
+    </div>
+  </header>
+
+  <div *ngIf="erro" class="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+    {{ erro }}
+  </div>
+
+  <div *ngIf="sucesso" class="rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-800">
+    {{ sucesso }}
+  </div>
+
+  <div class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div class="border-b px-6 py-4">
+      <div class="text-sm font-semibold text-slate-900">SMTP</div>
+      <div class="mt-1 text-xs text-slate-500">
+        Se a senha ficar em branco, a senha já salva continua sendo usada.
+      </div>
+    </div>
+
+    <form class="grid grid-cols-1 gap-5 px-6 py-6 md:grid-cols-2" (ngSubmit)="salvar()">
+      <label class="flex items-center gap-3 md:col-span-2">
+        <input type="checkbox" [(ngModel)]="enabled" name="enabled" class="h-4 w-4 rounded border-slate-300" />
+        <span class="text-sm font-medium text-slate-800">Habilitar envio de e-mails</span>
+      </label>
+
+      <div class="md:col-span-2">
+        <label class="mb-1 block text-sm font-semibold text-slate-800">Remetente</label>
+        <input
+          [(ngModel)]="from"
+          name="from"
+          type="text"
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+          placeholder="Ex.: Auditório CBMES <no-reply@dominio.com>"
+        />
+      </div>
+
+      <div>
+        <label class="mb-1 block text-sm font-semibold text-slate-800">Host SMTP</label>
+        <input
+          [(ngModel)]="host"
+          name="host"
+          type="text"
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+          placeholder="smtp.seu-provedor.com"
+        />
+      </div>
+
+      <div>
+        <label class="mb-1 block text-sm font-semibold text-slate-800">Porta</label>
+        <input
+          [(ngModel)]="port"
+          name="port"
+          type="number"
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+          placeholder="587"
+        />
+      </div>
+
+      <div>
+        <label class="mb-1 block text-sm font-semibold text-slate-800">Usuário SMTP</label>
+        <input
+          [(ngModel)]="username"
+          name="username"
+          type="text"
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+          placeholder="usuario@dominio.com"
+        />
+      </div>
+
+      <div>
+        <label class="mb-1 block text-sm font-semibold text-slate-800">Senha SMTP</label>
+        <input
+          [(ngModel)]="password"
+          name="password"
+          type="password"
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+          placeholder="Digite apenas para alterar"
+        />
+        <div class="mt-1 text-xs text-slate-500">
+          {{ passwordConfigured ? 'Já existe uma senha salva.' : 'Nenhuma senha salva até o momento.' }}
+        </div>
+      </div>
+
+      <div class="md:col-span-2">
+        <label class="mb-1 block text-sm font-semibold text-slate-800">SSL Trust</label>
+        <input
+          [(ngModel)]="sslTrust"
+          name="sslTrust"
+          type="text"
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+          placeholder="smtp.seu-provedor.com"
+        />
+      </div>
+
+      <div class="md:col-span-2 flex items-center justify-end gap-3 border-t pt-5">
+        <button
+          type="button"
+          class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          (click)="carregar()"
+          [disabled]="carregando || salvando"
+        >
+          Recarregar
+        </button>
+
+        <button
+          type="submit"
+          class="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+          [disabled]="carregando || salvando"
+        >
+          {{ salvando ? 'Salvando...' : 'Salvar configuração' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</section>
